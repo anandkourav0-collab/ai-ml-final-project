@@ -1,6 +1,5 @@
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
 import streamlit as st
 
 from sklearn.model_selection import train_test_split
@@ -93,7 +92,8 @@ with tab1:
     with c1:
         age = st.slider("Age", 18, 65, 30)
         bmi = st.slider("BMI", 16.0, 40.0, 24.0)
-        smoker = st.radio("Smoker", [0, 1], format_func=lambda v: "Yes" if v else "No",
+        smoker = st.radio("Smoker", [0, 1],
+                          format_func=lambda v: "Yes" if v else "No",
                           horizontal=True)
     with c2:
         family = st.slider("Family members", 1, 5, 2)
@@ -121,21 +121,17 @@ with tab2:
     st.dataframe(coef_table)
     st.write("Columns Lasso set to zero:", ignored)
 
-    st.subheader("Coefficient paths")
+    st.subheader("Coefficient paths (x-axis = log10 of alpha)")
     alphas = [0.01, 0.1, 1, 10, 100]
-    fig, axes = plt.subplots(1, 2, figsize=(14, 5))
-    for ax, name in zip(axes, ["Ridge", "Lasso"]):
+    c1, c2 = st.columns(2)
+    for col, name in zip([c1, c2], ["Ridge", "Lasso"]):
         path = {}
         for a in alphas:
             m = Ridge(alpha=a) if name == "Ridge" else Lasso(alpha=a, max_iter=10000)
-            path[a] = m.fit(X_train_s, y_train).coef_
-        pd.DataFrame(path, index=X.columns).T.plot(ax=ax, marker="o", logx=True)
-        ax.set_title(f"{name} coefficient path")
-        ax.set_xlabel("alpha")
-        ax.set_ylabel("coefficient")
-        ax.legend(fontsize=7)
-    plt.tight_layout()
-    st.pyplot(fig)
+            path[round(float(np.log10(a)), 1)] = m.fit(X_train_s, y_train).coef_
+        with col:
+            st.write(name)
+            st.line_chart(pd.DataFrame(path, index=X.columns).T)
 
 # ---- Tab 3: Data ----
 with tab3:
@@ -145,14 +141,10 @@ with tab3:
 
     c1, c2 = st.columns(2)
     with c1:
-        fig1, ax1 = plt.subplots()
-        df["annual_premium"].hist(bins=30, ax=ax1)
-        ax1.set_title("Premium distribution")
-        ax1.set_xlabel("Rs per year")
-        st.pyplot(fig1)
+        st.write("Premium distribution (Rs per year)")
+        counts, edges = np.histogram(df["annual_premium"], bins=30)
+        hist = pd.DataFrame({"count": counts}, index=edges[:-1].round(0).astype(int))
+        st.bar_chart(hist)
     with c2:
-        fig2, ax2 = plt.subplots()
-        df.boxplot(column="annual_premium", by="smoker", ax=ax2)
-        ax2.set_title("Premium by smoker (1 = yes)")
-        fig2.suptitle("")
-        st.pyplot(fig2)
+        st.write("Average premium: non-smoker (0) vs smoker (1)")
+        st.bar_chart(df.groupby("smoker")["annual_premium"].mean())

@@ -1,6 +1,5 @@
+streamlit
 numpy
 pandas
 scikit-learn
 matplotlib
-joblib
-gradio
